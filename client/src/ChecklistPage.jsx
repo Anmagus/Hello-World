@@ -21,6 +21,7 @@ export default function ChecklistPage() {
   const navigate = useNavigate();
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [sync, setSync] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -35,7 +36,6 @@ export default function ChecklistPage() {
   const viewRef = useRef(0);
   const epochRef = useRef(0);
   const readGenRef = useRef(0);
-  const errorKindRef = useRef('');
 
   function commit(next) {
     planRef.current = next;
@@ -69,8 +69,8 @@ export default function ChecklistPage() {
     pendingRef.current.clear();
     let cancel = false;
     planRef.current = null;
-    errorKindRef.current = '';
     setError('');
+    setLoadError('');
     setPlan(null);
 
     async function load() {
@@ -79,16 +79,10 @@ export default function ChecklistPage() {
         const remote = await getPlan(slug);
         if (cancel || viewRef.current !== token || readGenRef.current !== gen) return;
         commit(applyRemote(remote));
-        if (errorKindRef.current === 'load') {
-          errorKindRef.current = '';
-          setError('');
-        }
+        setLoadError('');
         setSync('Saved');
       } catch (err) {
-        if (!cancel && viewRef.current === token) {
-          errorKindRef.current = 'load';
-          setError(err.message);
-        }
+        if (!cancel && viewRef.current === token) setLoadError(err.message);
       }
     }
 
@@ -101,10 +95,7 @@ export default function ChecklistPage() {
         const remote = await getPlan(slug);
         if (cancel || viewRef.current !== token || epochRef.current !== started || readGenRef.current !== gen) return;
         commit(applyRemote(remote));
-        if (errorKindRef.current === 'load') {
-          errorKindRef.current = '';
-          setError('');
-        }
+        setLoadError('');
         if (pendingRef.current.size === 0 && savesRef.current === 0) setSync('Saved');
       } catch {
         if (!cancel && viewRef.current === token && savesRef.current === 0) setSync('Not saved');
@@ -232,12 +223,10 @@ export default function ChecklistPage() {
       if (epochRef.current === epoch && viewRef.current === token) {
         commit(applyRemote(remote));
         setSync('Saved');
-        errorKindRef.current = '';
         setError('');
       }
       setConfirmReset(false);
     } catch (err) {
-      errorKindRef.current = 'reset';
       setError(err.message);
     } finally {
       setResetting(false);
@@ -263,10 +252,10 @@ export default function ChecklistPage() {
     }
   }
 
-  if (error && !plan) {
+  if (loadError && !plan) {
     return (
       <Shell>
-        <p className="alert" role="alert">{error} <Link to="/manage">See the plans</Link></p>
+        <p className="alert" role="alert">{loadError} <Link to="/manage">See the plans</Link></p>
       </Shell>
     );
   }
@@ -296,7 +285,7 @@ export default function ChecklistPage() {
         </header>
         <div className="accent-bar" />
         <div className="mission-body">
-          {error ? <p className="alert" role="alert">{error}</p> : null}
+          {error || loadError ? <p className="alert" role="alert">{error || loadError}</p> : null}
           {plan.banner ? (
             <div className="banner">
               <SunCloud />
