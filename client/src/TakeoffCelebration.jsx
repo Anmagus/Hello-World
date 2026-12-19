@@ -138,20 +138,11 @@ export default function TakeoffCelebration({ name, plan, onClose }) {
           }}
           aria-hidden="true"
         >
-          <svg viewBox="0 0 160 70">
-            <ellipse cx="78" cy="40" rx="62" ry="14" fill="#f7fbff" />
-            <path d="M28 40c8-16 28-24 52-24 18 0 34 6 46 16-10 4-24 6-40 6H40c-6 0-10-1-12 2z" fill="#eef5fb" />
-            <path d="M70 28 L92 8 L104 28 Z" fill="#e25c2a" />
-            <path d="M54 40 L18 58 L40 42 Z" fill="#16324f" />
-            <path d="M96 40 L128 62 L112 42 Z" fill="#1c4066" />
-            <circle cx="58" cy="36" r="4" fill="#7eb6e8" />
-            <circle cx="74" cy="36" r="4" fill="#7eb6e8" />
-            <circle cx="90" cy="36" r="4" fill="#7eb6e8" />
-            <rect x="18" y="36" width="16" height="6" rx="3" fill="#e25c2a" />
-            <circle cx="46" cy="54" r="5" fill="#1b2430" />
-            <circle cx="108" cy="54" r="5" fill="#1b2430" />
-            {boosts ? <path d="M8 40 C-6 34 -4 48 8 44" fill="#ffb703" /> : null}
-          </svg>
+          <span className="plane-trail" />
+          <span className="plane-spark plane-spark-a" />
+          <span className="plane-spark plane-spark-b" />
+          <span className="plane-spark plane-spark-c" />
+          <img src="/texas-jet.png" alt="" draggable="false" />
         </div>
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 28 }, (_, index) => (

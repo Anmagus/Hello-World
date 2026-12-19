@@ -543,13 +543,52 @@ textarea { min-height: 140px; resize: vertical; }
 
 .plane {
   position: absolute;
-  width: min(42vw, 220px);
+  width: min(52vw, 240px);
   z-index: 3;
-  filter: drop-shadow(0 8px 0 rgba(22, 50, 79, 0.18));
+  filter: none;
   will-change: left, top, transform;
 }
-.plane svg { width: 100%; height: auto; display: block; }
-.plane.boosted { filter: drop-shadow(0 0 12px #ffb703); }
+.plane img {
+  width: 100%;
+  height: auto;
+  display: block;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.plane-trail {
+  position: absolute;
+  right: 92%;
+  top: 61%;
+  width: 46%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.42) 62%, rgba(232, 244, 255, 0.18) 100%);
+  filter: blur(1.4px);
+  opacity: 0.72;
+  z-index: 0;
+  pointer-events: none;
+}
+.plane.boosted .plane-trail {
+  width: 62%;
+  opacity: 0.92;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 248, 220, 0.7) 58%, rgba(255, 255, 255, 0.22) 100%);
+}
+.plane-spark {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.65);
+  z-index: 0;
+  pointer-events: none;
+  animation: sparkle 1.15s ease-in-out infinite;
+}
+.plane-spark-a { right: 97%; top: 57%; }
+.plane-spark-b { right: 108%; top: 66%; width: 3px; height: 3px; animation-delay: 0.28s; }
+.plane-spark-c { right: 90%; top: 71%; width: 3px; height: 3px; animation-delay: 0.52s; }
+.plane.boosted .plane-spark { box-shadow: 0 0 6px rgba(255, 244, 194, 0.8); }
 
 .takeoff-panel .primary {
   background: var(--gold);
@@ -627,6 +666,10 @@ textarea { min-height: 140px; resize: vertical; }
   from { transform: scale(0.4); opacity: 1; }
   to { transform: scale(2.4); opacity: 0; }
 }
+@keyframes sparkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.55); }
+  50% { opacity: 0.95; transform: scale(1); }
+}
 
 @media (orientation: landscape) and (min-width: 700px) {
   .takeoff {
@@ -639,7 +682,7 @@ textarea { min-height: 140px; resize: vertical; }
     justify-content: center;
     padding: calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
   }
-  .plane { width: min(22vw, 200px); }
+  .plane { width: min(34vw, 250px); }
   .boost-hint { left: auto; right: 16px; }
 }
 
