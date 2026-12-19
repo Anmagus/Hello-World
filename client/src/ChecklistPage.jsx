@@ -224,6 +224,7 @@ export default function ChecklistPage() {
         commit(applyRemote(remote));
         setSync('Saved');
         setError('');
+        setLoadError('');
       }
       setConfirmReset(false);
     } catch (err) {
