@@ -35,6 +35,7 @@ export default function ChecklistPage() {
   const viewRef = useRef(0);
   const epochRef = useRef(0);
   const readGenRef = useRef(0);
+  const errorKindRef = useRef('');
 
   function commit(next) {
     planRef.current = next;
@@ -67,6 +68,8 @@ export default function ChecklistPage() {
     const token = ++viewRef.current;
     pendingRef.current.clear();
     let cancel = false;
+    planRef.current = null;
+    errorKindRef.current = '';
     setError('');
     setPlan(null);
 
@@ -75,12 +78,17 @@ export default function ChecklistPage() {
       try {
         const remote = await getPlan(slug);
         if (cancel || viewRef.current !== token || readGenRef.current !== gen) return;
-        const recovering = !planRef.current;
         commit(applyRemote(remote));
-        if (recovering) setError('');
+        if (errorKindRef.current === 'load') {
+          errorKindRef.current = '';
+          setError('');
+        }
         setSync('Saved');
       } catch (err) {
-        if (!cancel && viewRef.current === token) setError(err.message);
+        if (!cancel && viewRef.current === token) {
+          errorKindRef.current = 'load';
+          setError(err.message);
+        }
       }
     }
 
@@ -92,9 +100,11 @@ export default function ChecklistPage() {
       try {
         const remote = await getPlan(slug);
         if (cancel || viewRef.current !== token || epochRef.current !== started || readGenRef.current !== gen) return;
-        const recovering = !planRef.current;
         commit(applyRemote(remote));
-        if (recovering) setError('');
+        if (errorKindRef.current === 'load') {
+          errorKindRef.current = '';
+          setError('');
+        }
         if (pendingRef.current.size === 0 && savesRef.current === 0) setSync('Saved');
       } catch {
         if (!cancel && viewRef.current === token && savesRef.current === 0) setSync('Not saved');
@@ -222,10 +232,12 @@ export default function ChecklistPage() {
       if (epochRef.current === epoch && viewRef.current === token) {
         commit(applyRemote(remote));
         setSync('Saved');
+        errorKindRef.current = '';
         setError('');
       }
       setConfirmReset(false);
     } catch (err) {
+      errorKindRef.current = 'reset';
       setError(err.message);
     } finally {
       setResetting(false);
