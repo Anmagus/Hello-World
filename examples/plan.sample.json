@@ -1,0 +1,13 @@
+{
+  "title": "Movie Night",
+  "subtitle": "Friday on the couch",
+  "banner": "Blankets ready",
+  "outfitTip": "Pajamas are the uniform.",
+  "completionMessage": "ALL SET! Tell Dad when you're ready.",
+  "participants": ["Noah", "Mason"],
+  "items": [
+    { "qty": 1, "label": "Blanket" },
+    { "qty": 2, "label": "Pillows" }
+  ],
+  "rules": ["One movie pick each."]
+}
