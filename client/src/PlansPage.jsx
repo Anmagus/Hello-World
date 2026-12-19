@@ -37,6 +37,7 @@ export default function PlansPage({ chooser = false }) {
   async function refresh() {
     const next = await listPlans();
     setPlans(next);
+    setError('');
     return next;
   }
 

@@ -112,12 +112,13 @@ function takeSlug(base, used) {
 }
 
 async function uniquePlanSlug(client, base) {
-  let slug = base || 'plan';
+  const root = !base || base === 'new' ? `${base || 'plan'}-plan` : base;
+  let slug = root;
   let n = 2;
   while (true) {
     const found = await client.query('SELECT 1 FROM plans WHERE slug = $1', [slug]);
     if (!found.rowCount) return slug;
-    slug = `${base}-${n}`;
+    slug = `${root}-${n}`;
     n += 1;
   }
 }
@@ -156,17 +157,28 @@ async function reconcileChildren(client, planId, data) {
     [planId],
   );
   const participantById = new Map(existingParticipants.rows.map((row) => [row.id, row]));
+  const keptIds = new Set(
+    data.participants
+      .map((person) => (person.id && participantById.has(person.id) ? person.id : null))
+      .filter(Boolean),
+  );
+  for (const row of existingParticipants.rows) {
+    if (!keptIds.has(row.id)) {
+      await client.query('DELETE FROM participants WHERE id = $1', [row.id]);
+    }
+  }
+
   const usedSlugs = new Set();
   for (const person of data.participants) {
     const existing = person.id ? participantById.get(person.id) : null;
-    if (existing) usedSlugs.add(existing.slug);
+    if (existing && keptIds.has(existing.id)) usedSlugs.add(existing.slug);
   }
 
   const keptParticipants = [];
   for (let index = 0; index < data.participants.length; index += 1) {
     const person = data.participants[index];
     const existing = person.id ? participantById.get(person.id) : null;
-    if (existing) {
+    if (existing && keptIds.has(existing.id)) {
       await client.query(
         'UPDATE participants SET name = $2, sort_order = $3 WHERE id = $1',
         [existing.id, person.name, index],
@@ -182,11 +194,6 @@ async function reconcileChildren(client, planId, data) {
         [id, planId, person.name, slug, index],
       );
       keptParticipants.push(id);
-    }
-  }
-  for (const row of existingParticipants.rows) {
-    if (!keptParticipants.includes(row.id)) {
-      await client.query('DELETE FROM participants WHERE id = $1', [row.id]);
     }
   }
 
@@ -313,16 +320,26 @@ export async function attachExistingIds(slug, data) {
   const current = await getPlan(slug);
   if (!current) throw new HttpError(404, 'That plan is not here.');
   const usedPeople = new Set();
-  const participants = data.participants.map((person) => {
-    const found = current.participants.find((candidate) => {
-      if (usedPeople.has(candidate.id)) return false;
-      return candidate.name.toLowerCase() === person.name.toLowerCase()
-        || candidate.slug === slugify(person.name);
-    });
-    if (!found) return person;
+  const participants = data.participants.map((person) => ({ ...person }));
+  for (const person of participants) {
+    const found = current.participants.find((candidate) => (
+      !usedPeople.has(candidate.id)
+      && candidate.name.toLowerCase() === person.name.toLowerCase()
+    ));
+    if (!found) continue;
     usedPeople.add(found.id);
-    return { ...person, id: found.id };
-  });
+    person.id = found.id;
+  }
+  for (const person of participants) {
+    if (person.id) continue;
+    const found = current.participants.find((candidate) => (
+      !usedPeople.has(candidate.id)
+      && candidate.slug === slugify(person.name)
+    ));
+    if (!found) continue;
+    usedPeople.add(found.id);
+    person.id = found.id;
+  }
   const usedItems = new Set();
   const items = data.items.map((item) => {
     const found = current.items.find((candidate) => {

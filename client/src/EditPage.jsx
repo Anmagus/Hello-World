@@ -62,6 +62,8 @@ export default function EditPage({ creating = false }) {
   const [form, setForm] = useState(blankForm);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!creating);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [shareVersion, setShareVersion] = useState(0);
   const [saving, setSaving] = useState(false);
   const [replaceText, setReplaceText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -70,12 +72,19 @@ export default function EditPage({ creating = false }) {
   useEffect(() => {
     if (creating) return undefined;
     let cancel = false;
+    setLoadFailed(false);
     getPlan(slug)
       .then((plan) => {
-        if (!cancel) setForm(fromPlan(plan));
+        if (!cancel) {
+          setForm(fromPlan(plan));
+          setShareVersion((value) => value + 1);
+        }
       })
       .catch((err) => {
-        if (!cancel) setError(err.message);
+        if (!cancel) {
+          setError(err.message);
+          setLoadFailed(true);
+        }
       })
       .finally(() => {
         if (!cancel) setLoading(false);
@@ -117,6 +126,7 @@ export default function EditPage({ creating = false }) {
 
   async function onSave(event) {
     event.preventDefault();
+    if (!creating && loadFailed) return;
     const body = payloadOf(form);
     const problem = validate(body);
     if (problem) {
@@ -146,6 +156,7 @@ export default function EditPage({ creating = false }) {
     try {
       const saved = await importPlan(replaceText, slug);
       setForm(fromPlan(saved));
+      setShareVersion((value) => value + 1);
       setReplaceText('');
       showToast('Plan replaced. Matching items kept their checks.');
     } catch (err) {
@@ -172,6 +183,14 @@ export default function EditPage({ creating = false }) {
 
   if (loading) {
     return <Shell><p className="loading">Loading the plan…</p></Shell>;
+  }
+
+  if (!creating && loadFailed) {
+    return (
+      <Shell>
+        <p className="alert" role="alert">{error || 'That plan could not be loaded.'} <Link to="/manage">See the plans</Link></p>
+      </Shell>
+    );
   }
 
   const exportPlan = payloadOf(form);
@@ -349,7 +368,7 @@ export default function EditPage({ creating = false }) {
             Plan link
             <input className="link-field" readOnly value={planUrl(slug)} aria-label="Plan link" onFocus={(event) => event.target.select()} />
           </label>
-          <ShareLinks slug={slug} onCopy={copy} />
+          <ShareLinks slug={slug} version={shareVersion} onCopy={copy} />
           <div className="actions">
             <button
               type="button"
@@ -394,7 +413,7 @@ export default function EditPage({ creating = false }) {
   );
 }
 
-function ShareLinks({ slug, onCopy }) {
+function ShareLinks({ slug, version, onCopy }) {
   const [people, setPeople] = useState([]);
   useEffect(() => {
     let cancel = false;
@@ -406,7 +425,7 @@ function ShareLinks({ slug, onCopy }) {
     return () => {
       cancel = true;
     };
-  }, [slug]);
+  }, [slug, version]);
 
   return (
     <div className="stack">

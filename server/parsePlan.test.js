@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { namesOf, normalizePlan, parsePlanText, toMarkdown } from '../shared/plan.js';
+import { namesOf, normalizePlan, parsePlanText, slugify, toMarkdown } from '../shared/plan.js';
 import { TEXAS } from '../shared/texas.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -62,6 +62,14 @@ test('JSON sample file imports', () => {
   assert.equal(parsed.title, 'Movie Night');
   assert.equal(parsed.items[1].qty, 2);
   assert.deepEqual(namesOf(parsed), ['Noah', 'Mason']);
+});
+
+test('slugify keeps truncated slugs reachable', () => {
+  const long = `${'a'.repeat(59)} extra words`;
+  const slug = slugify(long);
+  assert.equal(slug.endsWith('-'), false);
+  assert.match(slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.ok(slug.length <= 60);
 });
 
 test('empty and broken files explain what to fix', () => {
