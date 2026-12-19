@@ -27,6 +27,7 @@ When done: ALL SET! Tell Dad when you're ready.
 export default function PlansPage({ chooser = false }) {
   const [plans, setPlans] = useState(null);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [text, setText] = useState('');
   const [importing, setImporting] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -37,14 +38,14 @@ export default function PlansPage({ chooser = false }) {
   async function refresh() {
     const next = await listPlans();
     setPlans(next);
-    setError('');
+    setLoadError('');
     return next;
   }
 
   useEffect(() => {
     let cancel = false;
     refresh().catch((err) => {
-      if (!cancel) setError(err.message);
+      if (!cancel) setLoadError(err.message);
     });
     const timer = setInterval(() => {
       if (document.hidden) return;
@@ -117,7 +118,7 @@ export default function PlansPage({ chooser = false }) {
             ? 'Open a list, then text that link to Noah or Mason.'
             : 'Create a list, import one, or copy a link to text from your iPhone.'}
         </p>
-        {error ? <p className="alert" role="alert">{error}</p> : null}
+        {error || loadError ? <p className="alert" role="alert">{error || loadError}</p> : null}
         {!plans ? <p className="loading">Loading plans…</p> : null}
         {plans && plans.length === 0 ? (
           <div className="empty">

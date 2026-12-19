@@ -34,6 +34,7 @@ export default function ChecklistPage() {
   const failedRef = useRef(false);
   const viewRef = useRef(0);
   const epochRef = useRef(0);
+  const readGenRef = useRef(0);
 
   function commit(next) {
     planRef.current = next;
@@ -70,10 +71,13 @@ export default function ChecklistPage() {
     setPlan(null);
 
     async function load() {
+      const gen = readGenRef.current;
       try {
         const remote = await getPlan(slug);
-        if (cancel || viewRef.current !== token) return;
+        if (cancel || viewRef.current !== token || readGenRef.current !== gen) return;
+        const recovering = !planRef.current;
         commit(applyRemote(remote));
+        if (recovering) setError('');
         setSync('Saved');
       } catch (err) {
         if (!cancel && viewRef.current === token) setError(err.message);
@@ -84,11 +88,13 @@ export default function ChecklistPage() {
     const timer = setInterval(async () => {
       if (document.hidden) return;
       const started = epochRef.current;
+      const gen = readGenRef.current;
       try {
         const remote = await getPlan(slug);
-        if (cancel || viewRef.current !== token || epochRef.current !== started) return;
+        if (cancel || viewRef.current !== token || epochRef.current !== started || readGenRef.current !== gen) return;
+        const recovering = !planRef.current;
         commit(applyRemote(remote));
-        setError('');
+        if (recovering) setError('');
         if (pendingRef.current.size === 0 && savesRef.current === 0) setSync('Saved');
       } catch {
         if (!cancel && viewRef.current === token && savesRef.current === 0) setSync('Not saved');
@@ -161,6 +167,7 @@ export default function ChecklistPage() {
         guard += 1;
         if (pendingRef.current.get(key) === want) {
           pendingRef.current.delete(key);
+          readGenRef.current += 1;
           break;
         }
       }
@@ -194,6 +201,8 @@ export default function ChecklistPage() {
     if (!participant || !planRef.current) return;
     setResetting(true);
     const personSlug = participant.slug;
+    const planSlug = planRef.current.slug;
+    const token = viewRef.current;
     epochRef.current += 1;
     const epoch = epochRef.current;
     for (const key of [...pendingRef.current.keys()]) {
@@ -207,9 +216,10 @@ export default function ChecklistPage() {
       while ([...inflightRef.current].some((key) => key.startsWith(`${personSlug}::`))) {
         await new Promise((resolve) => setTimeout(resolve, 40));
       }
-      await resetChecks(planRef.current.slug, personSlug);
-      const remote = await getPlan(planRef.current.slug);
-      if (epochRef.current === epoch) {
+      await resetChecks(planSlug, personSlug);
+      const remote = await getPlan(planSlug);
+      readGenRef.current += 1;
+      if (epochRef.current === epoch && viewRef.current === token) {
         commit(applyRemote(remote));
         setSync('Saved');
         setError('');
